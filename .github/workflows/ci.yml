@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-test-secret
+      # Dummy value: only needed to satisfy prisma.config.ts's env() lookup for `prisma generate`,
+      # which doesn't require a reachable database — no Postgres service runs in this job.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn db:generate
+      - run: yarn test
+      - run: yarn build
